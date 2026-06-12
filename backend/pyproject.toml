@@ -1,5 +1,5 @@
 [project]
-name = ""
+name = "workhours-backend"
 version = "0.0.1"
 dependencies = [
     "flask==3.1.0",
