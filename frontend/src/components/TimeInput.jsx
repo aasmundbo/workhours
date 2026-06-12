@@ -90,11 +90,9 @@ export default function TimeInput({ value, onChange, required, id }) {
   };
 
   const handleMinutesBlur = () => {
-    if (mm !== '') {
-      const v = String(parseInt(mm, 10)).padStart(2, '0');
-      setMm(v);
-      emit(hh, v);
-    }
+    const v = mm === '' ? '00' : String(parseInt(mm, 10)).padStart(2, '0');
+    setMm(v);
+    emit(hh, v);
   };
 
   return (
@@ -125,7 +123,7 @@ export default function TimeInput({ value, onChange, required, id }) {
         aria-valuemax={59}
         aria-valuenow={mm !== '' ? parseInt(mm, 10) : undefined}
         inputMode="numeric"
-        placeholder="MM"
+        placeholder="00"
         maxLength={2}
         value={mm}
         onChange={handleMinutesChange}

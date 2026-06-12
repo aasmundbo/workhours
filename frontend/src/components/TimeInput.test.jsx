@@ -91,4 +91,29 @@ describe('TimeInput', () => {
     await user.keyboard('{ArrowDown}');
     expect(onChange).toHaveBeenCalledWith('08:59');
   });
+
+  it('defaults minutes to 00 and fires onChange when MM field is blurred while empty', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<TimeInput value="09:30" onChange={onChange} />);
+    const minutesInput = screen.getByRole('spinbutton', { name: /minutes/i });
+    const hoursInput = screen.getByRole('spinbutton', { name: /hours/i });
+    await user.clear(minutesInput);
+    onChange.mockClear();
+    await user.click(hoursInput);
+    expect(onChange).toHaveBeenCalledWith('09:00');
+  });
+
+  it('pads single-digit minutes to two digits on blur', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<TimeInput value="09:30" onChange={onChange} />);
+    const minutesInput = screen.getByRole('spinbutton', { name: /minutes/i });
+    const hoursInput = screen.getByRole('spinbutton', { name: /hours/i });
+    await user.clear(minutesInput);
+    await user.type(minutesInput, '5');
+    onChange.mockClear();
+    await user.click(hoursInput);
+    expect(onChange).toHaveBeenCalledWith('09:05');
+  });
 });
