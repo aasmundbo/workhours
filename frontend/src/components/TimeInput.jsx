@@ -59,9 +59,14 @@ export default function TimeInput({ value, onChange, required, id }) {
 
   const handleHoursBlur = () => {
     if (hh !== '') {
-      const v = String(parseInt(hh, 10)).padStart(2, '0');
-      setHh(v);
-      emit(v, mm);
+      const h = String(parseInt(hh, 10)).padStart(2, '0');
+      setHh(h);
+      if (mm === '') {
+        setMm('00');
+        emit(h, '00');
+      } else {
+        emit(h, mm);
+      }
     }
   };
 

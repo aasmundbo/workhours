@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import TimeInput from './TimeInput';
 
@@ -115,5 +115,17 @@ describe('TimeInput', () => {
     onChange.mockClear();
     await user.click(hoursInput);
     expect(onChange).toHaveBeenCalledWith('09:05');
+  });
+
+  it('defaults minutes to 00 and fires onChange when HH is blurred while MM was never touched', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<TimeInput value="" onChange={onChange} />);
+    const hoursInput = screen.getByRole('spinbutton', { name: /hours/i });
+    await user.click(hoursInput);
+    await user.keyboard('16');
+    onChange.mockClear();
+    fireEvent.blur(hoursInput);
+    expect(onChange).toHaveBeenCalledWith('16:00');
   });
 });
