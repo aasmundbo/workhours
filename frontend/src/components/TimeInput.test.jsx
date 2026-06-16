@@ -128,4 +128,22 @@ describe('TimeInput', () => {
     fireEvent.blur(hoursInput);
     expect(onChange).toHaveBeenCalledWith('16:00');
   });
+
+  it('selects all text in the hours field when it receives focus', async () => {
+    const user = userEvent.setup();
+    render(<TimeInput value="09:30" onChange={() => {}} />);
+    const hoursInput = screen.getByRole('spinbutton', { name: /hours/i });
+    const selectSpy = vi.spyOn(hoursInput, 'select');
+    await user.click(hoursInput);
+    expect(selectSpy).toHaveBeenCalled();
+  });
+
+  it('selects all text in the minutes field when it receives focus', async () => {
+    const user = userEvent.setup();
+    render(<TimeInput value="09:30" onChange={() => {}} />);
+    const minutesInput = screen.getByRole('spinbutton', { name: /minutes/i });
+    const selectSpy = vi.spyOn(minutesInput, 'select');
+    await user.click(minutesInput);
+    expect(selectSpy).toHaveBeenCalled();
+  });
 });

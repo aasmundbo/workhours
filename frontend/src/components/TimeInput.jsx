@@ -115,6 +115,7 @@ export default function TimeInput({ value, onChange, required, id }) {
         value={hh}
         onChange={handleHoursChange}
         onKeyDown={handleHoursKeyDown}
+        onFocus={(e) => e.target.select()}
         onBlur={handleHoursBlur}
         required={required}
         className="time-input-field time-input-hours"
@@ -133,6 +134,7 @@ export default function TimeInput({ value, onChange, required, id }) {
         value={mm}
         onChange={handleMinutesChange}
         onKeyDown={handleMinutesKeyDown}
+        onFocus={(e) => e.target.select()}
         onBlur={handleMinutesBlur}
         required={required}
         className="time-input-field time-input-minutes"
