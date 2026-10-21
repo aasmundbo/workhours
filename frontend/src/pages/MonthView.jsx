@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import MonthNav from '../components/MonthNav';
 import EntryForm from '../components/EntryForm';
 import { getEntries, createEntry, updateEntry, deleteEntry, getOffDays, addOffDay, removeOffDay } from '../api/client';
-import { currentYearMonth, daysInMonth, firstDayOfMonth, isWeekend, formatHours } from '../utils/dates';
+import { currentYearMonth, daysInMonth, firstDayOfMonth, isWeekend, formatHours, defaultClockInForDay } from '../utils/dates';
 import './MonthView.css';
 
 export default function MonthView() {
@@ -15,6 +15,7 @@ export default function MonthView() {
   const [showForm, setShowForm] = useState(false);
   const [editEntry, setEditEntry] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedDateEntries, setSelectedDateEntries] = useState([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -35,8 +36,9 @@ export default function MonthView() {
 
   const handleMonthChange = (y, m) => { setYear(y); setMonth(m); };
 
-  const handleDayClick = (dateStr) => {
+  const handleDayClick = (dateStr, dayEntries = []) => {
     setSelectedDate(dateStr);
+    setSelectedDateEntries(dayEntries);
     setEditEntry(null);
     setShowForm(true);
   };
@@ -136,7 +138,7 @@ export default function MonthView() {
       <div
         key={d}
         className={`cal-cell ${weekend ? 'cal-weekend' : ''} ${today ? 'cal-today' : ''} ${dayEntries.length ? 'cal-has-entry' : ''} ${isOffDay ? 'cal-off-day' : ''}`}
-        onClick={() => handleDayClick(dateStr)}
+        onClick={() => handleDayClick(dateStr, dayEntries)}
       >
         <div className="cal-day-header">
           <span className={`cal-day-num ${today ? 'today-num' : ''}`}>{d}</span>
@@ -214,6 +216,7 @@ export default function MonthView() {
         <EntryForm
           entry={editEntry}
           date={selectedDate}
+          defaultClockIn={defaultClockInForDay(selectedDateEntries)}
           onSave={handleSave}
           onCancel={() => { setShowForm(false); setEditEntry(null); }}
           onDelete={handleDeleteFromForm}

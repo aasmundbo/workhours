@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatHours, daysInMonth, firstDayOfMonth, isWeekend, monthName, shortDayName, getWeekNumber, getWeekDates } from './dates';
+import { formatHours, daysInMonth, firstDayOfMonth, isWeekend, monthName, shortDayName, getWeekNumber, getWeekDates, defaultClockInForDay } from './dates';
 
 describe('monthName', () => {
   it('returns the correct month name', () => {
@@ -105,5 +105,41 @@ describe('getWeekDates', () => {
     const dates = getWeekDates(2025, 3, 9);
     expect(dates[0].dateStr).toBe('2025-03-03'); // Monday of that week
     expect(dates[6].dateStr).toBe('2025-03-09'); // Sunday
+  });
+});
+
+describe('defaultClockInForDay', () => {
+  it('returns the standard default when the day has no entries', () => {
+    expect(defaultClockInForDay([])).toBe('08:00');
+  });
+
+  it('returns the standard default when given no argument', () => {
+    expect(defaultClockInForDay()).toBe('08:00');
+  });
+
+  it('returns the standard default when the only entry is still open (no clock_out)', () => {
+    const entries = [{ clock_in: '08:00', clock_out: null }];
+    expect(defaultClockInForDay(entries)).toBe('08:00');
+  });
+
+  it('returns the clock_out of a single completed entry', () => {
+    const entries = [{ clock_in: '08:00', clock_out: '13:00' }];
+    expect(defaultClockInForDay(entries)).toBe('13:00');
+  });
+
+  it('returns the latest clock_out when there are multiple completed entries', () => {
+    const entries = [
+      { clock_in: '08:00', clock_out: '12:00' },
+      { clock_in: '13:00', clock_out: '17:30' },
+    ];
+    expect(defaultClockInForDay(entries)).toBe('17:30');
+  });
+
+  it('ignores open entries and uses the latest completed one', () => {
+    const entries = [
+      { clock_in: '08:00', clock_out: '12:00' },
+      { clock_in: '17:00', clock_out: null },
+    ];
+    expect(defaultClockInForDay(entries)).toBe('12:00');
   });
 });

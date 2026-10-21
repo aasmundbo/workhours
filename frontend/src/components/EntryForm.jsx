@@ -7,8 +7,8 @@ function getNow() {
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
-export default function EntryForm({ entry, date, onSave, onCancel, onDelete }) {
-  const [clockIn, setClockIn] = useState(entry?.clock_in || '08:00');
+export default function EntryForm({ entry, date, defaultClockIn, onSave, onCancel, onDelete }) {
+  const [clockIn, setClockIn] = useState(entry?.clock_in || defaultClockIn || '08:00');
   const [clockOut, setClockOut] = useState(entry ? (entry.clock_out || '') : '');
   const [note, setNote] = useState(entry?.note || '');
   const [error, setError] = useState('');

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import WeekNav from '../components/WeekNav';
 import EntryForm from '../components/EntryForm';
 import { getEntries, createEntry, updateEntry, deleteEntry, getOffDays, addOffDay, removeOffDay } from '../api/client';
-import { getWeekDates, shortDayName, isWeekend, formatHours, todayStr } from '../utils/dates';
+import { getWeekDates, shortDayName, isWeekend, formatHours, todayStr, defaultClockInForDay } from '../utils/dates';
 import './WeekView.css';
 
 export default function WeekView() {
@@ -14,6 +14,7 @@ export default function WeekView() {
   const [showForm, setShowForm] = useState(false);
   const [editEntry, setEditEntry] = useState(null);
   const [selectedDate, setSelectedDate] = useState(null);
+  const [selectedDateEntries, setSelectedDateEntries] = useState([]);
 
   const weekDates = getWeekDates(anchor.year, anchor.month, anchor.day);
 
@@ -48,8 +49,9 @@ export default function WeekView() {
     setAnchor({ year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate() });
   };
 
-  const handleDayClick = (dateStr) => {
+  const handleDayClick = (dateStr, dayEntries = []) => {
     setSelectedDate(dateStr);
+    setSelectedDateEntries(dayEntries);
     setEditEntry(null);
     setShowForm(true);
   };
@@ -178,7 +180,7 @@ export default function WeekView() {
               key={dateStr}
               className={`week-day${weekend ? ' week-day-weekend' : ''}${isToday ? ' week-day-today' : ''}${isOff ? ' week-day-off' : ''}`}
             >
-              <div className="week-day-header" onClick={() => handleDayClick(dateStr)}>
+              <div className="week-day-header" onClick={() => handleDayClick(dateStr, dayEntries)}>
                 <div className="week-day-label">
                   <span className="week-day-name">{dayName}</span>
                   <span className={`week-day-num${isToday ? ' week-day-num-today' : ''}`}>{day}</span>
@@ -197,7 +199,7 @@ export default function WeekView() {
 
               <div className="week-day-entries">
                 {dayEntries.length === 0 && (
-                  <div className="week-day-empty" onClick={() => handleDayClick(dateStr)}>
+                  <div className="week-day-empty" onClick={() => handleDayClick(dateStr, dayEntries)}>
                     tap to add entry
                   </div>
                 )}
@@ -235,6 +237,7 @@ export default function WeekView() {
         <EntryForm
           entry={editEntry}
           date={selectedDate}
+          defaultClockIn={defaultClockInForDay(selectedDateEntries)}
           onSave={handleSave}
           onCancel={() => { setShowForm(false); setEditEntry(null); }}
           onDelete={handleDeleteFromForm}

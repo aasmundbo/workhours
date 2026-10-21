@@ -54,6 +54,21 @@ export function getWeekNumber(year, month, day) {
   return Math.floor(diff / 7) + 1;
 }
 
+const DEFAULT_CLOCK_IN = '08:00';
+
+/**
+ * Default clock-in time to prefill when adding a new entry on a given day.
+ * If the day already has a completed entry (both clock_in and clock_out
+ * set), use the clock_out of whichever completed entry ends latest, so a
+ * new entry picks up where the previous one left off. Otherwise fall back
+ * to the standard default start time.
+ */
+export function defaultClockInForDay(dayEntries = []) {
+  const completed = dayEntries.filter((e) => e.clock_in && e.clock_out);
+  if (completed.length === 0) return DEFAULT_CLOCK_IN;
+  return completed.reduce((latest, e) => (e.clock_out > latest.clock_out ? e : latest)).clock_out;
+}
+
 export function getWeekDates(year, month, day) {
   const date = new Date(year, month - 1, day);
   const dow = date.getDay();
