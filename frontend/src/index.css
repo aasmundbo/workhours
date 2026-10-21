@@ -61,7 +61,7 @@ button {
   font-size: 0.8rem;
 }
 
-input, select {
+input, select, textarea {
   font-family: var(--font-mono);
   background: var(--bg-deep);
   border: 1px solid var(--border);
@@ -71,10 +71,22 @@ input, select {
   border-radius: 2px;
   transition: border-color 0.15s;
 }
-input:focus, select:focus {
+input:focus, select:focus, textarea:focus {
   outline: none;
   border-color: var(--amber);
   box-shadow: 0 0 0 1px var(--amber-glow);
+}
+
+/* iOS Safari (and other mobile browsers) auto-zoom the page when a text
+   input's computed font-size is below 16px. The app's 0.85rem (13.6px)
+   look is intentional on desktop, so only bump to the 16px floor on
+   small/touch screens rather than disabling pinch-zoom site-wide. */
+@media (max-width: 768px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 /* Scrollbar */
