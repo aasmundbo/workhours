@@ -1,4 +1,8 @@
 **/__pycache__/**
-.env
+.env*
+!.env.default
+!.env.dev.example
 frontend/node_modules/
 data/
+data-dev/
+.superpowers/

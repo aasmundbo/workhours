@@ -5,7 +5,12 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': 'http://localhost:5000'
+      // Dev backend runs on 5001 (macOS AirPlay Receiver owns 5000). In dev,
+      // DEV_ACCESS_JWT stands in for the token Cloudflare Access adds in production.
+      '/api': {
+        target: 'http://localhost:5001',
+        headers: process.env.DEV_ACCESS_JWT ? { 'Cf-Access-Jwt-Assertion': process.env.DEV_ACCESS_JWT } : {},
+      },
     }
   },
   test: {

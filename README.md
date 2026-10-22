@@ -2,58 +2,44 @@
 
 A self-hosted Docker web app for tracking your work hours when your employer doesn't.
 
-## Quick Start
+## Authentication
 
-### 1. Create the data directory
+The app has no login of its own. It must run behind **Cloudflare Access**: Access signs the user in (e.g. with Google) and adds a signed `Cf-Access-Jwt-Assertion` header to every request. The backend verifies that token on every `/api/` call (RS256, pinned issuer and audience, keys from the team's JWKS) and rejects anything else with 401. See `docs/internal/AUTH_AND_PORT_HARDENING_PLAN.md`.
 
-Hours are stored in `/data/hours.json` in the backend container. Data persists across rebuilds via a host
-bind mount from ./data on the host. No action necessary.
+> If the Cloudflare Access application is ever recreated, its AUD tag changes: update `CF_ACCESS_AUD`, or every request gets 401.
 
-### 2. Configure your work schedule and set a password
+## Deployment
 
-Copy the config template and fill it in:
+Production runs from the `~/self-hosting` compose stack (cloudflared → Traefik → `workhours-nginx`), not from this repo. That stack builds `backend/` and `frontend/` from here, bind-mounts `nginx.conf`, reads its settings from `~/self-hosting/workhours.env`, and keeps the backend and frontend on a private network that only nginx can reach.
 
-```bash
-cp .env.default .env
-```
+Settings (`.env.default` documents them):
 
-Open `.env` and set your values:
+| Variable | Description |
+| --- | --- |
+| `DATA_FILE` | Path to the JSON data file inside the backend container (`/data/hours.json`) |
+| `WORK_HOURS_PER_WEEK` | Total contracted hours per week (default `40`) |
+| `WORK_DAYS_PER_WEEK` | Working days per week, Mon onwards (`5` = Mon–Fri) |
+| `CF_ACCESS_ISSUER` | `https://<team>.cloudflareaccess.com` |
+| `CF_ACCESS_AUD` | The Access application's Audience (AUD) tag |
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `DATA_FILE` | `/data/hours.json` | Path to the JSON data file inside the backend container |
-| `WORK_HOURS_PER_WEEK` | `40` | Total contracted hours per week |
-| `WORK_DAYS_PER_WEEK` | `5` | Working days per week (Mon onwards — `5`=Mon–Fri, `4`=Mon–Thu, etc.) |
-| `SECRET_KEY` | — | Secret key for signing session cookies |
-| `APP_PASSWORD_HASH` | — | Hash of your login password |
-| `DISABLE_AUTH` | `false` | Set to `true` to bypass authentication entirely (e.g. on a trusted local network) |
+The backend refuses to start if the Access settings are missing or malformed.
 
-Generate the two required security values and paste them into `.env`, wrapped in **single quotes** (prevents Docker Compose from misinterpreting the `$` characters in the hash):
+## Local development
+
+No Cloudflare locally: a dev script plays the role of Access, and the backend verifies dev tokens with exactly the same code (against a local key file, allowed only with an `http://*.localhost` issuer, so dev tokens are useless against production).
 
 ```bash
-# Generate a secret key
-python3 -c "import secrets; print(secrets.token_hex(32))"
+cp .env.dev.example .env.dev
+cd backend && uv sync && uv run python scripts/dev_access.py init     # once: dev key in ../data-dev/
 
-# Generate a password hash (replace 'yourpassword' with your chosen password)
-python3 -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('yourpassword'))"
+# terminal 1 — backend on 5001 (macOS AirPlay Receiver owns port 5000)
+cd backend && uv run --env-file ../.env.dev flask --app app:create_app run --port 5001 --debug
+
+# terminal 2 — frontend; the Vite proxy adds the dev token to /api calls
+cd frontend && DEV_ACCESS_JWT=$(cd ../backend && uv run python scripts/dev_access.py token) npm run dev
 ```
 
-Example entries in `.env`:
-
-```text
-SECRET_KEY='your-generated-key-here'
-APP_PASSWORD_HASH='scrypt:32768:8:1$...'
-```
-
-> `.env` is git-ignored. Never commit it.
-
-### 3. Start the app
-
-```bash
-docker compose up --build
-```
-
-Open **<http://localhost:925>**
+Without `DEV_ACCESS_JWT` the app shows its signed-out screen. Sign Out does nothing in dev (it points at Cloudflare's `/cdn-cgi/access/logout`).
 
 ## Features
 
@@ -62,7 +48,7 @@ Open **<http://localhost:925>**
 - **Stats page** — Weekly breakdown, daily average, and pace indicators showing whether you are ahead or behind for the current week and current month
 - **Off days** — Mark individual days as no-work (public holidays, leave). Off days are excluded from the expected hours target; any hours actually logged on those days still count toward your total
 - **Configurable schedule** — Set your contracted hours and working days per week via environment variables
-- **Persistent storage** — JSON file on a Docker volume
+- **Persistent storage** — JSON file on a host bind mount
 
 ## Architecture
 
@@ -70,7 +56,7 @@ Open **<http://localhost:925>**
 |-----------|---------------|------|
 | Backend   | Flask/Python  | 5000 |
 | Frontend  | React/Vite    | 3000 |
-| Proxy     | Nginx         | 8080 |
+| Proxy     | Nginx         | 80 (container; routed by Traefik) |
 
 ## API
 
