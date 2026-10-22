@@ -24,11 +24,11 @@ def tmp_file():
 
 
 @pytest.fixture
-def client(tmp_file, monkeypatch):
+def client(tmp_file, monkeypatch, token):
     monkeypatch.setattr(storage, "DEFAULT_PATH", tmp_file)
     app = create_app()
-    app.config["TESTING"] = True
     with app.test_client() as c:
+        c.environ_base["HTTP_CF_ACCESS_JWT_ASSERTION"] = token()
         yield c
 
 
