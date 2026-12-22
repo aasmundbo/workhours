@@ -44,7 +44,7 @@ Without `DEV_ACCESS_JWT` the app shows its signed-out screen. Sign Out does noth
 ## Features
 
 - **Monthly calendar view** — Click any day to add entries, click entries to edit
-- **Easy in/out times** — Dedicated 24-hour HH:MM input fields; use ↑ / ↓ arrow keys to increment or decrement hours and minutes, or type directly
+- **Easy in/out times** — One 24-hour field per time: type 0830, 830 or 8:30 (8,30 works on the phone keypad); on desktop ↑ / ↓ steps the hour or minute under the cursor
 - **Stats page** — Weekly breakdown, daily average, and pace indicators showing whether you are ahead or behind for the current week and current month
 - **Off days** — Mark individual days as no-work (public holidays, leave). Off days are excluded from the expected hours target; any hours actually logged on those days still count toward your total
 - **Configurable schedule** — Set your contracted hours and working days per week via environment variables

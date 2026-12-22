@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import WeekView from './WeekView';
 
@@ -82,9 +82,7 @@ describe('WeekView', () => {
     await user.click(dayNum);
 
     expect(await screen.findByText('ADD ENTRY')).toBeInTheDocument();
-    const clockInLabel = screen.getByText('CLOCK IN').closest('.entry-form-label');
-    expect(within(clockInLabel).getByRole('spinbutton', { name: /hours/i })).toHaveValue('13');
-    expect(within(clockInLabel).getByRole('spinbutton', { name: /minutes/i })).toHaveValue('00');
+    expect(screen.getByRole('textbox', { name: 'CLOCK IN' })).toHaveValue('13:00');
   });
 
   it('defaults a new entry clock-in to 08:00 when the day has no completed entries', async () => {
@@ -96,8 +94,6 @@ describe('WeekView', () => {
     await user.click(dayNum);
 
     expect(await screen.findByText('ADD ENTRY')).toBeInTheDocument();
-    const clockInLabel = screen.getByText('CLOCK IN').closest('.entry-form-label');
-    expect(within(clockInLabel).getByRole('spinbutton', { name: /hours/i })).toHaveValue('08');
-    expect(within(clockInLabel).getByRole('spinbutton', { name: /minutes/i })).toHaveValue('00');
+    expect(screen.getByRole('textbox', { name: 'CLOCK IN' })).toHaveValue('08:00');
   });
 });
