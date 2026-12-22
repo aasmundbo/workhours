@@ -1,144 +1,109 @@
-import { useState, useEffect } from 'react';
+import { useState, useRef, useLayoutEffect } from 'react';
+import { parseTime } from '../utils/parseTime';
 import './TimeInput.css';
 
 /**
- * A 24-hour time input composed of two text fields (HH and MM).
- * Both fields respond to ArrowUp / ArrowDown for increment / decrement,
- * with wrap-around at 23→00 for hours and 59→00 for minutes.
+ * A 24-hour time typed in one go: "0830", "830", "8:30" or "8,30".
+ * The typed text stays as typed while editing and becomes "HH:MM" on blur.
+ * On desktop, ArrowUp / ArrowDown step the hour or minute under the caret.
  *
  * Props:
- *   value    – controlled time string "HH:MM" or ""
- *   onChange – called with the new "HH:MM" string whenever both fields are valid
- *   required – marks both fields required for native form validation
- *   id       – optional id applied to the wrapper div
+ *   id       – id for the <input>; the parent labels it with <label htmlFor>
+ *   value    – "HH:MM" or "". It may also be unparsed text when the user left
+ *              an invalid entry, so parents validate with /^\d{2}:\d{2}$/.
+ *   onChange – called on every edit with "HH:MM", "" or the raw invalid text
+ *   required – passed to the <input>
  */
-export default function TimeInput({ value, onChange, required, id }) {
-  const [hh, setHh] = useState('');
-  const [mm, setMm] = useState('');
+export default function TimeInput({ id, value, onChange, required }) {
+  const [text, setText] = useState(value);
+  const [invalid, setInvalid] = useState(false);
+  const [prevValue, setPrevValue] = useState(value);
+  const inputRef = useRef(null);
+  const pendingCaret = useRef(null);
 
-  useEffect(() => {
-    if (value && /^\d{2}:\d{2}$/.test(value)) {
-      const [h, m] = value.split(':');
-      setHh(h);
-      setMm(m);
-    } else {
-      setHh('');
-      setMm('');
+  // Take a new value from the parent unless it is only the echo of what was
+  // typed ("8" echoes back as "08:00", invalid text echoes back as itself).
+  if (value !== prevValue) {
+    setPrevValue(value);
+    if (value !== text && value !== parseTime(text)) {
+      setText(value);
+      setInvalid(false);
     }
-  }, [value]);
+  }
 
-  const emit = (h, m) => {
-    if (h.length === 2 && m.length === 2) {
-      onChange(`${h}:${m}`);
+  useLayoutEffect(() => {
+    if (pendingCaret.current !== null) {
+      inputRef.current.setSelectionRange(pendingCaret.current, pendingCaret.current);
+      pendingCaret.current = null;
+    }
+  });
+
+  const handleChange = (e) => {
+    const raw = e.target.value;
+    const parsed = parseTime(raw);
+    setText(raw);
+    if (parsed !== null) setInvalid(false);
+    onChange(parsed ?? raw);
+  };
+
+  const handleBlur = () => {
+    const parsed = parseTime(text);
+    if (parsed === null) {
+      setInvalid(true);
+    } else if (parsed !== '') {
+      setText(parsed);
+      onChange(parsed);
     }
   };
 
-  /* ── Hours handlers ── */
-  const handleHoursKeyDown = (e) => {
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      const v = String((parseInt(hh || '0', 10) + 1) % 24).padStart(2, '0');
-      setHh(v);
-      emit(v, mm);
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      const v = String((parseInt(hh || '0', 10) - 1 + 24) % 24).padStart(2, '0');
-      setHh(v);
-      emit(v, mm);
-    }
+  // Select on the next frame: iOS clears a selection made during focus.
+  const handleFocus = (e) => {
+    const el = e.target;
+    requestAnimationFrame(() => {
+      if (document.activeElement === el) el.setSelectionRange(0, el.value.length);
+    });
   };
 
-  const handleHoursChange = (e) => {
-    const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
-    const n = parseInt(raw, 10);
-    if (raw === '' || (!isNaN(n) && n <= 23)) {
-      setHh(raw);
-      if (raw.length === 2) emit(raw, mm);
-    }
-  };
+  const handleKeyDown = (e) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    const parsed = parseTime(text);
+    if (parsed === null) return;
+    e.preventDefault();
 
-  const handleHoursBlur = () => {
-    if (hh !== '') {
-      const h = String(parseInt(hh, 10)).padStart(2, '0');
-      setHh(h);
-      if (mm === '') {
-        setMm('00');
-        emit(h, '00');
-      } else {
-        emit(h, mm);
-      }
-    }
-  };
+    const trimmed = text.trim();
+    const caret = Math.max(0, e.target.selectionStart - (text.length - text.trimStart().length));
+    const sepAt = trimmed.search(/[:.,]/);
+    const hourDigits = sepAt >= 0 ? sepAt : trimmed.length <= 2 ? trimmed.length : trimmed.length - 2;
+    const inHours = caret <= hourDigits;
 
-  /* ── Minutes handlers ── */
-  const handleMinutesKeyDown = (e) => {
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      const v = String((parseInt(mm || '0', 10) + 1) % 60).padStart(2, '0');
-      setMm(v);
-      emit(hh, v);
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      const v = String((parseInt(mm || '0', 10) - 1 + 60) % 60).padStart(2, '0');
-      setMm(v);
-      emit(hh, v);
-    }
-  };
+    const step = e.key === 'ArrowUp' ? 1 : -1;
+    let [h, m] = (parsed || '00:00').split(':').map(Number);
+    if (inHours) h = (h + step + 24) % 24;
+    else m = (m + step + 60) % 60;
+    const next = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 
-  const handleMinutesChange = (e) => {
-    const raw = e.target.value.replace(/\D/g, '').slice(0, 2);
-    const n = parseInt(raw, 10);
-    if (raw === '' || (!isNaN(n) && n <= 59)) {
-      setMm(raw);
-      if (raw.length === 2) emit(hh, raw);
-    }
-  };
-
-  const handleMinutesBlur = () => {
-    const v = mm === '' ? '00' : String(parseInt(mm, 10)).padStart(2, '0');
-    setMm(v);
-    emit(hh, v);
+    pendingCaret.current = inHours ? 1 : 4;
+    setText(next);
+    setInvalid(false);
+    onChange(next);
   };
 
   return (
-    <div className="time-input-24h" id={id}>
-      <input
-        type="text"
-        role="spinbutton"
-        aria-label="Hours"
-        aria-valuemin={0}
-        aria-valuemax={23}
-        aria-valuenow={hh !== '' ? parseInt(hh, 10) : undefined}
-        inputMode="numeric"
-        placeholder="HH"
-        maxLength={2}
-        value={hh}
-        onChange={handleHoursChange}
-        onKeyDown={handleHoursKeyDown}
-        onFocus={(e) => e.target.select()}
-        onBlur={handleHoursBlur}
-        required={required}
-        className="time-input-field time-input-hours"
-      />
-      <span className="time-sep" aria-hidden="true">:</span>
-      <input
-        type="text"
-        role="spinbutton"
-        aria-label="Minutes"
-        aria-valuemin={0}
-        aria-valuemax={59}
-        aria-valuenow={mm !== '' ? parseInt(mm, 10) : undefined}
-        inputMode="numeric"
-        placeholder="00"
-        maxLength={2}
-        value={mm}
-        onChange={handleMinutesChange}
-        onKeyDown={handleMinutesKeyDown}
-        onFocus={(e) => e.target.select()}
-        onBlur={handleMinutesBlur}
-        required={required}
-        className="time-input-field time-input-minutes"
-      />
-    </div>
+    <input
+      ref={inputRef}
+      id={id}
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      placeholder="0830"
+      className="time-input-field"
+      value={text}
+      onChange={handleChange}
+      onBlur={handleBlur}
+      onFocus={handleFocus}
+      onKeyDown={handleKeyDown}
+      aria-invalid={invalid || undefined}
+      required={required}
+    />
   );
 }
