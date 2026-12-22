@@ -4,6 +4,33 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PUNCH — Work Hours</title>
+    <script id="asset-recovery">
+      // Right after a Cloudflare Access login, the iOS home-screen app often
+      // fails to load the CSS/JS bundle and stays white. A fresh navigation
+      // works, so do one automatically, at most once per 30 s. The pings show
+      // up in the nginx access log as diag=asset-retry / diag=asset-gaveup.
+      (function () {
+        var handled = false;
+        // Capture phase: failed <script>/<link> loads don't bubble.
+        window.addEventListener('error', function (e) {
+          var el = e.target;
+          var url = el && (el.src || el.href);
+          if (handled || typeof url !== 'string' || url.indexOf(location.origin + '/assets/') !== 0) return;
+          handled = true;
+
+          var retry = false;
+          try {
+            retry = Date.now() - Number(sessionStorage.getItem('asset-retry-at')) > 30000;
+            if (retry) sessionStorage.setItem('asset-retry-at', String(Date.now()));
+          } catch (err) {
+            retry = false; // can't remember the attempt, so it could loop
+          }
+          new Image().src = '/favicon.png?diag=' + (retry ? 'asset-retry' : 'asset-gaveup') + '&t=' + Date.now();
+          // Short delay so the ping gets out before the page goes away.
+          if (retry) setTimeout(function () { location.replace(location.pathname + location.search); }, 300);
+        }, true);
+      })();
+    </script>
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
