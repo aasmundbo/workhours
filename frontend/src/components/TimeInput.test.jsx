@@ -20,9 +20,9 @@ const field = () => screen.getByRole('textbox', { name: 'Clock in' });
 const state = () => screen.getByTestId('state').textContent;
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
-// Like a tap: focus, then let the select-all on focus run before typing.
+// A finger tap: focus, then let the select-all on focus run before typing.
 async function focusField(user) {
-  await user.click(field());
+  await user.pointer({ keys: '[TouchA]', target: field() });
   await nextFrame();
 }
 
@@ -175,11 +175,21 @@ describe('TimeInput', () => {
     expect(state()).toBe('80');
   });
 
+  it('keeps the caret where a mouse click put it', async () => {
+    const user = userEvent.setup();
+    render(<Harness initial="08:30" />);
+    await user.pointer({ keys: '[MouseLeft]', target: field(), offset: 4 });
+    await nextFrame();
+    expect(field().selectionStart).toBe(4);
+    await user.keyboard('{ArrowUp}');
+    expect(state()).toBe('08:31');
+  });
+
   it('selects the whole time on focus, after the tap settles', async () => {
     const user = userEvent.setup();
     render(<Harness initial="09:30" />);
     const spy = vi.spyOn(field(), 'setSelectionRange');
-    await user.click(field());
+    await user.pointer({ keys: '[TouchA]', target: field() });
     await nextFrame();
     expect(spy).toHaveBeenCalledWith(0, 5);
   });

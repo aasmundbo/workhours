@@ -20,6 +20,7 @@ export default function TimeInput({ id, value, onChange, required }) {
   const [prevValue, setPrevValue] = useState(value);
   const inputRef = useRef(null);
   const pendingCaret = useRef(null);
+  const pointerType = useRef(null);
 
   // Take a new value from the parent unless it is only the echo of what was
   // typed ("8" echoes back as "08:00", invalid text echoes back as itself).
@@ -47,6 +48,7 @@ export default function TimeInput({ id, value, onChange, required }) {
   };
 
   const handleBlur = () => {
+    pointerType.current = null;
     const parsed = parseTime(text);
     if (parsed === null) {
       setInvalid(true);
@@ -56,8 +58,11 @@ export default function TimeInput({ id, value, onChange, required }) {
     }
   };
 
-  // Select on the next frame: iOS clears a selection made during focus.
+  // A tap selects the whole time so typing replaces it. Select on the next
+  // frame: iOS clears a selection made during focus. A mouse click keeps its
+  // caret (to fix one digit or use the arrows); Tab already selects all.
   const handleFocus = (e) => {
+    if (pointerType.current === 'mouse') return;
     const el = e.target;
     requestAnimationFrame(() => {
       if (document.activeElement === el) el.setSelectionRange(0, el.value.length);
@@ -101,6 +106,7 @@ export default function TimeInput({ id, value, onChange, required }) {
       onChange={handleChange}
       onBlur={handleBlur}
       onFocus={handleFocus}
+      onPointerDown={(e) => { pointerType.current = e.pointerType; }}
       onKeyDown={handleKeyDown}
       aria-invalid={invalid || undefined}
       required={required}

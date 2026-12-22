@@ -13,9 +13,9 @@ function renderForm() {
   return onSave;
 }
 
-// Like a tap on a prefilled field: focus, let select-all run, then type.
+// A finger tap on a prefilled field: focus, let select-all run, then type.
 async function typeInto(user, el, text) {
-  await user.click(el);
+  await user.pointer({ keys: '[TouchA]', target: el });
   await nextFrame();
   await user.keyboard(text);
 }
