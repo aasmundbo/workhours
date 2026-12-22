@@ -4,7 +4,7 @@ A self-hosted Docker web app for tracking your work hours when your employer doe
 
 ## Authentication
 
-The app has no login of its own. It must run behind **Cloudflare Access**: Access signs the user in (e.g. with Google) and adds a signed `Cf-Access-Jwt-Assertion` header to every request. The backend verifies that token on every `/api/` call (RS256, pinned issuer and audience, keys from the team's JWKS) and rejects anything else with 401. See `docs/internal/AUTH_AND_PORT_HARDENING_PLAN.md`.
+The app has no login of its own. It must run behind **Cloudflare Access**: Access signs the user in (e.g. with Google) and adds a signed `Cf-Access-Jwt-Assertion` header to every request. The backend verifies that token on every `/api/` call (RS256, pinned issuer and audience, keys from the team's JWKS) and rejects anything else with 401.
 
 > If the Cloudflare Access application is ever recreated, its AUD tag changes: update `CF_ACCESS_AUD`, or every request gets 401.
 

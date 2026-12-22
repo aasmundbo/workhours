@@ -6,3 +6,5 @@ frontend/node_modules/
 data/
 data-dev/
 .superpowers/
+# Private notes: never published (the repo is public)
+docs/internal/

@@ -3,8 +3,7 @@
 Every /api/ request must carry the `Cf-Access-Jwt-Assertion` header that
 Cloudflare Access adds after the user signs in. The token is accepted only
 if it is RS256-signed by a key from the configured trust anchor and carries
-this application's issuer and audience. See
-docs/internal/AUTH_AND_PORT_HARDENING_PLAN.md (decisions D2-D4).
+this application's issuer and audience.
 
 Exactly one trust anchor is active:
   - production: Cloudflare's JWKS endpoint for the team (issuer must be
